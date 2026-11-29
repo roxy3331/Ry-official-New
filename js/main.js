@@ -169,6 +169,19 @@
     targets.forEach(function (el) { obs.observe(el); });
   }
 
+  // ─── Whole UC card opens its WhatsApp order (Midasbuy-style) ─
+  function initCardClick() {
+    document.querySelectorAll('.pkg-card').forEach(function (card) {
+      var link = card.querySelector('.pkg-btn');
+      if (!link) return;
+      card.style.cursor = 'pointer';
+      card.addEventListener('click', function (e) {
+        if (e.target.closest('a')) return;
+        window.open(link.href, '_blank', 'noopener');
+      });
+    });
+  }
+
   // ─── Package region tabs ────────────────────
   function initPkgTabs() {
     var tabs     = document.querySelectorAll('.pkg-tab');
@@ -342,6 +355,7 @@
   initScrollReveal();
   initSmoothScroll();
   initPkgTabs();
+  initCardClick();
   initStarPicker();
   initImageModal();
   initExternalLinks();
