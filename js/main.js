@@ -38,17 +38,22 @@
   drawerLinks.forEach(function (l) { l.addEventListener('click', closeDrawer); });
 
   // ─── Character parallax on scroll ───────────
-  function handleParallax() {
-    if (typeof gsap !== 'undefined') return;
-    if (!charOuter) return;
-    var scrollY = window.scrollY;
-    var heroEl  = document.getElementById('hero');
-    var heroH   = heroEl ? heroEl.offsetHeight : window.innerHeight;
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var heroHCache = 0;
+  function measureHero() {
+    var heroEl = document.getElementById('hero');
+    heroHCache = heroEl ? heroEl.offsetHeight : window.innerHeight;
+  }
+  measureHero();
+  window.addEventListener('resize', measureHero, { passive: true });
 
-    if (scrollY < heroH) {
+  function handleParallax() {
+    if (reduceMotion || !charOuter) return;
+    var scrollY = window.scrollY;
+    if (scrollY < heroHCache) {
       var ty      = scrollY * 0.28;
-      var opacity = 1 - (scrollY / heroH) * 1.6;
-      charOuter.style.transform = 'translateY(-' + ty + 'px)';
+      var opacity = 1 - (scrollY / heroHCache) * 1.6;
+      charOuter.style.transform = 'translate3d(0,-' + ty + 'px,0)';
       charOuter.style.opacity   = Math.max(0, opacity).toFixed(3);
     }
   }
@@ -64,7 +69,7 @@
           obs.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.15 });
+    }, { threshold: 0.08, rootMargin: '0px 0px -6% 0px' });
     reveals.forEach(function (el) { obs.observe(el); });
   }
 
@@ -139,11 +144,30 @@
     });
   }
 
-  // ─── Bind scroll ────────────────────────────
+  // ─── Bind scroll (rAF-throttled) ────────────
+  var scrollTicking = false;
   window.addEventListener('scroll', function () {
-    handleNavbarScroll();
-    handleParallax();
+    if (scrollTicking) return;
+    scrollTicking = true;
+    requestAnimationFrame(function () {
+      handleNavbarScroll();
+      handleParallax();
+      scrollTicking = false;
+    });
   }, { passive: true });
+
+  // ─── Pause marquees while off-screen ────────
+  function initMarqueePause() {
+    if (!window.IntersectionObserver) return;
+    var targets = document.querySelectorAll('.deals-marquee, .stats-ticker');
+    if (!targets.length) return;
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        entry.target.classList.toggle('paused', !entry.isIntersecting);
+      });
+    }, { rootMargin: '120px 0px' });
+    targets.forEach(function (el) { obs.observe(el); });
+  }
 
   // ─── Package region tabs ────────────────────
   function initPkgTabs() {
@@ -287,7 +311,6 @@
 
   // ─── Score counter animation ─────────────────
   function initCounters() {
-    if (typeof gsap !== 'undefined') return;
     var scoreEl = document.querySelector('.score-num');
     if (!scoreEl || !window.IntersectionObserver) return;
     var targetVal = parseFloat(scoreEl.textContent) || 4.9;
@@ -322,7 +345,7 @@
   initStarPicker();
   initImageModal();
   initExternalLinks();
-  initHeroParticles();
+  initMarqueePause();
   initCounters();
 
 })();
